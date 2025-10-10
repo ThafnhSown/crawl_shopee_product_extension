@@ -1,3 +1,4 @@
+import { ENV } from "@src/constant/env";
 import { ShopeeProductType } from "@src/constant/types";
 import { useEffect, useState } from "react";
 // import { Box, ShoppingCart } from "lucide-react"; // icon minh họa
@@ -5,6 +6,13 @@ import { useEffect, useState } from "react";
 const Product = () => {
   const [currentProduct, setCurrentProduct] = useState<ShopeeProductType>();
   const [savedProducts, setSavedProducts] = useState<ShopeeProductType[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+
+  const checkValidUrl = (url: string) => {
+    const regex = /^https:\/\/shopee\.vn\/(.+)-i\.(\d+)\.(\d+)(\?.*)?$/;
+    return regex.test(url);
+  };
 
   const getProductInfo = (url: string) => {
     const regex = /^https:\/\/shopee\.vn\/(.+)-i\.(\d+)\.(\d+)(\?.*)?$/;
@@ -18,6 +26,49 @@ const Product = () => {
       return { name, shopId, itemId };
     }
     return null;
+  };
+
+  const handleSaveProduct = () => {
+    if (loading) return;
+
+    const url = window.location.href;
+    if (!checkValidUrl(url)) {
+      setError("Không phải trang sản phẩm Shopee hợp lệ!");
+      return;
+    }
+
+    setLoading(true);
+
+    chrome.runtime.sendMessage(
+      {
+        type: "GET_PRODUCT",
+        payload: { message: "Fetch product data" },
+      },
+      (response) => {
+        console.log("Response from background:", response);
+        const { result, itemId, shopId, name, productId, error } = response;
+        if (result === "success") {
+          chrome.storage.local.get("saved_product", (data) => {
+            const savedProduct =
+              (data.saved_product as ShopeeProductType[]) || [];
+            chrome.storage.local.set({
+              saved_product: [
+                ...savedProduct.filter((p) => p.itemId != itemId),
+                { itemId, shopId, name, productId },
+              ],
+            });
+            setSavedProducts([
+              ...savedProduct.filter((p) => p.itemId != itemId),
+              { itemId, shopId, name, productId },
+            ]);
+          });
+        } else {
+          console.error("Failed to fetch product data");
+          setError(error || "Có lỗi xảy ra, vui lòng thử lại!");
+        }
+        setLoading(false);
+      }
+    );
   };
 
   useEffect(() => {
@@ -48,44 +99,27 @@ const Product = () => {
       <div className="mb-4">
         <button
           id="callApi"
-          className="w-full bg-blue-600 hover:bg-blue-500 transition-colors px-4 py-2 rounded-md font-medium text-white text-sm"
-          onClick={() => {
-            chrome.runtime.sendMessage(
-              {
-                type: "GET_PRODUCT",
-                payload: { message: "Fetch product data" },
-              },
-              (response) => {
-                const { result, itemId, shopId, name, productId } = response;
-                if (result == "success") {
-                  chrome.storage.local.get("saved_product", (data) => {
-                    const savedProduct =
-                      (data.saved_product as ShopeeProductType[]) || [];
-                    chrome.storage.local.set({
-                      saved_product: [
-                        ...savedProduct.filter((p) => p.itemId != itemId),
-                        { itemId, shopId, name, productId },
-                      ],
-                    });
-                    setSavedProducts([
-                      ...savedProduct.filter((p) => p.itemId != itemId),
-                      { itemId, shopId, name, productId },
-                    ]);
-                  });
-                }
-                console.log("Response from background:", response);
-              }
-            );
-          }}
+          className={`w-full px-4 py-2 rounded-lg font-medium text-white text-sm transition-colors ${
+            loading
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-[#FF7B00] hover:bg-[#FF7B00]"
+          }`}
+          onClick={handleSaveProduct}
+          disabled={loading}
         >
-          Save Product
+          {loading ? "Đang tải..." : "Lưu thông tin"}
         </button>
+        {error?.length && !loading ? (
+          <span className="block mt-2 text-sm text-red-500 font-medium">
+            {error}
+          </span>
+        ) : null}
       </div>
 
       {/* Saved Products List */}
       {savedProducts.length > 0 && (
         <div className="max-h-60 overflow-y-auto">
-          <h3 className="text-md font-semibold mb-2">Saved Products</h3>
+          <h3 className="text-md font-semibold mb-2">Sản phẩm đã lưu</h3>
           <ul className="space-y-2">
             {savedProducts.map((product) => (
               <li
@@ -93,7 +127,7 @@ const Product = () => {
                 className="flex items-center gap-2 bg-gray-800 p-2 rounded-md hover:bg-gray-700 transition-colors"
                 onClick={() => {
                   window.open(
-                    `http://localhost:3000/product/edit/${product.productId}`,
+                    `${ENV.BASE_URL}/product/edit/${product.productId}`,
                     "_blank"
                   );
                 }}

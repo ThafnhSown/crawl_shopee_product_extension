@@ -11,7 +11,6 @@ const axiosClient = axios.create({
 });
 
 axiosClient.interceptors.request.use((config) => {
-  console.log("Request config:", config);
   return config;
 });
 

@@ -72,7 +72,7 @@ function Widget() {
         <button
           onClick={() => setOpen(true)}
           style={{
-            background: "#2563eb",
+            background: "#FF7B00",
             border: "none",
             color: "white",
             borderRadius: "50%",

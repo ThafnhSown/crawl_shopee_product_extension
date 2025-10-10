@@ -1,4 +1,5 @@
 import axiosClient from "@src/api/axiosClient";
+import { ENV } from "@src/constant/env";
 
 console.log("background script loaded");
 // import { updateAxiosAccessToken } from "@src/api/axiosClient";
@@ -284,7 +285,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         }
 
         const response = await fetch(
-          "http://localhost:8000/api/v1/shopee/fetch-from-extension",
+          `${ENV.BASE_URL}/api/v1/shopee/fetch-from-extension`,
           {
             method: "POST",
             headers: {
@@ -302,6 +303,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         const { result } = data;
         if (result == "success") {
           sendResponse(data);
+        } else {
+          sendResponse({
+            result: "failed",
+            error: data.reason || "Có lỗi xảy ra, vui lòng thử lại!",
+          });
         }
       } catch (error) {
         sendResponse({ result: "failed", error: (error as any)?.message });
