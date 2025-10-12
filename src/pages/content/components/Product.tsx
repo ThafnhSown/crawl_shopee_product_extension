@@ -48,6 +48,7 @@ const Product = () => {
         console.log("Response from background:", response);
         const { result, itemId, shopId, name, productId, error } = response;
         if (result === "success") {
+          setError("");
           chrome.storage.local.get("saved_product", (data) => {
             const savedProduct =
               (data.saved_product as ShopeeProductType[]) || [];

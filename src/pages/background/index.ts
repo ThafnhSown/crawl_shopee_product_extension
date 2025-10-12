@@ -3,12 +3,24 @@ import { ENV } from "@src/constant/env";
 
 console.log("background script loaded");
 // import { updateAxiosAccessToken } from "@src/api/axiosClient";
-
 chrome.webRequest.onBeforeSendHeaders.addListener(
   (details) => {
+    // Only capture item_url and shopee headers for Shopee product requests
     if (details?.url?.includes("https://shopee.vn/api/v4/pdp/get_pc?item_id")) {
       chrome.storage.local.set({ item_url: details.url });
-    } else if (
+
+      const headers = details.requestHeaders;
+      const headerObj: Record<string, string | undefined> = {};
+      headers?.forEach((header) => {
+        headerObj[header.name.toLowerCase()] = header.value;
+      });
+
+      chrome.storage.local.set({ shopee_headers: headerObj });
+      return { requestHeaders: details.requestHeaders };
+    }
+
+    // Capture ShopGo auth token from seller API requests
+    if (
       details?.url?.includes("https://seller.shopgo.app/api/v1/account/detail")
     ) {
       const shopgoHeaders = details.requestHeaders;
@@ -18,17 +30,11 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       const token = bearerToken.replace("Bearer ", "");
       // updateAxiosAccessToken(token);
       chrome.storage.local.set({ token });
-    } else {
-      return;
+      return { requestHeaders: details.requestHeaders };
     }
-    const headers = details.requestHeaders;
-    const headerObj: Record<string, string | undefined> = {};
-    headers?.forEach((header) => {
-      headerObj[header.name.toLowerCase()] = header.value;
-    });
 
-    chrome.storage.local.set({ shopee_headers: headerObj });
-    return { requestHeaders: details.requestHeaders };
+    // Other urls: ignore
+    return;
   },
   {
     urls: [
@@ -37,7 +43,7 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       "http://localhost:8000/api/v1/account/*",
     ],
   },
-  ["requestHeaders"]
+  ["requestHeaders", "extraHeaders"]
 );
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -198,7 +204,6 @@ const keys = [
   "_QPWSDCXHZQA",
   "_hjSessionUser_868286",
   "SC_DFP",
-  "",
   "SPC_CLIENTID",
   "SPC_IA",
   "SPC_CDS_CHAT",
