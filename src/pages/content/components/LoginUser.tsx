@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import axiosClient from "@api/axiosClient";
 import Utils from "@src/utils";
+import { ENV } from "@src/constant/env";
 
 const LoginUser = () => {
   const [user, setUser] = useState<any>(null);
@@ -21,7 +22,6 @@ const LoginUser = () => {
     ) => {
       if (areaName === "local" && changes.token) {
         const newToken = changes.token.newValue;
-        console.log("🔄 Token changed:", newToken);
         setToken(newToken || "");
       }
     };
@@ -57,20 +57,41 @@ const LoginUser = () => {
   }, [token]); // ✅ Chạy lại khi token thay đổi
 
   return (
-    <div className="flex items-center gap-3 p-3 bg-white border rounded-xl shadow-sm w-64 hover:shadow-md transition-all">
-      <img
-        src={Utils.getFullUrl(user?.logo, true, user?.fullname)}
-        alt="avatar"
-        className="w-10 h-10 rounded-full border"
-      />
-      <div className="flex flex-col">
-        <div className="font-semibold text-gray-800 text-sm">
-          {user?.fullname}
+    <div>
+      {user ? (
+        <div
+          className="flex items-center gap-3 p-3 bg-white border rounded-xl shadow-sm w-full hover:shadow-md transition-all cursor-pointer"
+          onClick={() => {
+            window.open(`${ENV.BASE_URL}/account`, "_blank");
+          }}
+        >
+          <img
+            src={Utils.getFullUrl(user?.logo, true, user?.fullname)}
+            alt="avatar"
+            className="w-10 h-10 rounded-full border"
+          />
+          <div className="flex flex-col">
+            <div className="font-semibold text-gray-800 text-sm">
+              {user?.fullname}
+            </div>
+            {user?.email && (
+              <div className="text-xs text-gray-500">{user?.email}</div>
+            )}
+          </div>
         </div>
-        {user?.email && (
-          <div className="text-xs text-gray-500">{user?.email}</div>
-        )}
-      </div>
+      ) : (
+        <div className="flex flex-col p-3 bg-white border rounded-xl shadow-sm w-100 hover:shadow-md transition-all">
+          <span className="text-black">Bạn chưa đăng nhập.</span>
+          <span className="text-black">
+            Đăng nhập ShopGo{" "}
+            <a href={ENV.BASE_URL} target="_blank">
+              {" "}
+              tại đây
+            </a>{" "}
+            để sử dụng
+          </span>
+        </div>
+      )}
     </div>
   );
 };

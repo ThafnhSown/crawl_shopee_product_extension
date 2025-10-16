@@ -2,17 +2,11 @@
   "manifest_version": 3,
   "name": "ShopGo",
   "description": "An extension to copy product information from Shopee, and store in ShopGo",
-  "options_ui": {
-    "page": "src/pages/options/index.html"
-  },
   "action": {
     "default_popup": "src/pages/popup/index.html",
     "default_icon": {
       "32": "icon-32.png"
     }
-  },
-  "chrome_url_overrides": {
-    "newtab": "src/pages/newtab/index.html"
   },
   "icons": {
     "128": "icon-128.png"
@@ -23,15 +17,13 @@
     "storage",
     "cookies",
     "tabs",
-    "scripting",
     "activeTab"
   ],
   "content_scripts": [
     {
       "matches": [
         "https://shopee.vn/*",
-        "https://seller.shopgo.app/*",
-        "http://localhost:3000/*"
+        "https://seller.shopgo.app/*"
       ],
       "js": [
         "src/pages/content/index.tsx"
@@ -41,7 +33,6 @@
       ]
     }
   ],
-  "devtools_page": "src/pages/devtools/index.html",
   "web_accessible_resources": [
     {
       "resources": [
@@ -54,7 +45,6 @@
   ],
   "host_permissions": [
     "https://shopee.vn/*",
-    "https://seller.shopgo.app/*",
-    "http://localhost:3000/*"
+    "https://seller.shopgo.app/*"
   ]
 }

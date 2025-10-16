@@ -72,29 +72,62 @@ const Product = () => {
     );
   };
 
-  useEffect(() => {
-    const currentUrl = window.location.href;
-    const productInfo = currentUrl ? getProductInfo(currentUrl) : null;
-    if (productInfo) setCurrentProduct(productInfo);
+  const handleDeleteProduct = (itemId: number) => {
+    chrome.storage.local.get("saved_product", (data) => {
+      if (data.saved_product) {
+        const filteredProducts = (
+          data.saved_product as ShopeeProductType[]
+        ).filter((p) => p?.itemId != itemId);
+        setSavedProducts(filteredProducts as ShopeeProductType[]);
+        chrome.storage.local.set({ saved_product: filteredProducts });
+      }
+    });
+  };
 
+  useEffect(() => {
+    const updateProductInfo = () => {
+      const currentUrl = window.location.href;
+      const productInfo = currentUrl ? getProductInfo(currentUrl) : null;
+      productInfo
+        ? setCurrentProduct(productInfo)
+        : setCurrentProduct(undefined);
+    };
+
+    updateProductInfo();
+
+    // Theo dõi URL thay đổi (khi user chuyển sản phẩm khác)
+    let lastUrl = window.location.href;
+    const observer = new MutationObserver(() => {
+      const currentUrl = window.location.href;
+      if (currentUrl !== lastUrl) {
+        lastUrl = currentUrl;
+        updateProductInfo();
+      }
+    });
+
+    observer.observe(document, { subtree: true, childList: true });
+
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
     chrome.storage.local.get("saved_product", (data) => {
       if (data.saved_product)
         setSavedProducts(data.saved_product as ShopeeProductType[]);
     });
-  }, [window]);
+  }, []);
 
   return (
     <div className="p-4 bg-gray-900 rounded-xl text-white font-sans shadow-lg">
       {/* Current Product */}
-      {/* 
+
       <div className="mb-4">
-        <h2 className="text-lg font-bold mb-2 flex items-center gap-2">
-          Current Product
-        </h2>
+        <h4 className="text-lg font-bold mb-2 flex items-center gap-2">
+          Sản phẩm hiện tại
+        </h4>
         <div className="bg-gray-800 p-3 rounded-md text-sm truncate">
-          {currentProduct?.name || "No product detected"}
+          {currentProduct?.name || "Sản phẩm không hợp lệ"}
         </div>
-      </div> */}
+      </div>
 
       {/* Action Button */}
       <div className="mb-4">
@@ -116,35 +149,48 @@ const Product = () => {
           </span>
         ) : null}
       </div>
-
+      <h3 className="text-md font-semibold mb-2">Sản phẩm đã lưu</h3>
       {/* Saved Products List */}
-      {savedProducts.length > 0 && (
-        <div className="max-h-60 overflow-y-auto">
-          <h3 className="text-md font-semibold mb-2">Sản phẩm đã lưu</h3>
-          <ul className="space-y-2">
-            {savedProducts.map((product) => (
-              <li
-                key={product.itemId}
-                className="flex items-center gap-2 bg-gray-800 p-2 rounded-md hover:bg-gray-700 transition-colors"
-                onClick={() => {
-                  window.open(
-                    `${ENV.BASE_URL}/product/edit/${product.productId}`,
-                    "_blank"
-                  );
-                }}
+      <div className="max-h-60 w-full overflow-auto">
+        <div className="space-y-2 w-full">
+          {savedProducts.map((product) => (
+            <div
+              key={product.itemId}
+              className="flex flex-row items-center gap-2 bg-gray-800 p-3 rounded-md hover:bg-gray-700 transition-colors cursor-pointer"
+            >
+              <div className="flex-1 truncate text-sm text-white">
+                <span className="font-medium">{product.name}</span>
+                <br />
+                <span className="text-xs text-gray-400">
+                  Shop ID: {product.shopId}, Item ID: {product.itemId}
+                </span>
+              </div>
+              <button
+                className="text-white bg-transparent rounded-full cursor-pointer items-center"
+                onClick={() => handleDeleteProduct(product.itemId)}
               >
-                {/* <Box size={20} className="text-gray-400" /> */}
-                <div className="flex-1 truncate text-sm">
-                  {product.name} <br />
-                  <span className="text-xs text-gray-400">
-                    Shop ID: {product.shopId}, Item ID: {product.itemId}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
+                <svg
+                  className="w-4 h-4 text-gray-800 dark:text-white"
+                  aria-hidden="true"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M5 7h14m-9 3v8m4-8v8M10 3h4a1 1 0 0 1 1 1v3H9V4a1 1 0 0 1 1-1ZM6 7h12v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7Z"
+                  />
+                </svg>
+              </button>
+            </div>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 };

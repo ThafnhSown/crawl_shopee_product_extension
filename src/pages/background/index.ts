@@ -40,7 +40,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     urls: [
       "https://shopee.vn/api/v4/pdp/*",
       "https://seller.shopgo.app/api/v1/account/*",
-      "http://localhost:8000/api/v1/account/*",
     ],
   },
   ["requestHeaders", "extraHeaders"]
