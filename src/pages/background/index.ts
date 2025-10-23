@@ -6,7 +6,10 @@ console.log("background script loaded");
 chrome.webRequest.onBeforeSendHeaders.addListener(
   (details) => {
     // Only capture item_url and shopee headers for Shopee product requests
-    if (details?.url?.includes("https://shopee.vn/api/v4/pdp/get_pc?item_id")) {
+    if (
+      details?.url?.includes("https://shopee.vn/api/v4/pdp/get_pc?item_id") ||
+      details.url?.includes("https://shopee.vn/api/v4/pdp/get_pc_vsku")
+    ) {
       chrome.storage.local.set({ item_url: details.url });
 
       const headers = details.requestHeaders;
@@ -18,7 +21,6 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
       chrome.storage.local.set({ shopee_headers: headerObj });
       return { requestHeaders: details.requestHeaders };
     }
-
     // Capture ShopGo auth token from seller API requests
     if (
       details?.url?.includes("https://seller.shopgo.app/api/v1/account/detail")
@@ -43,6 +45,36 @@ chrome.webRequest.onBeforeSendHeaders.addListener(
     ],
   },
   ["requestHeaders", "extraHeaders"]
+);
+
+chrome.webRequest.onBeforeRequest.addListener(
+  (details) => {
+    if (
+      details.method === "POST" &&
+      details.url.includes("https://shopee.vn/api/v4/pdp/get_pc_vsku")
+    ) {
+      if (details.requestBody) {
+        const rawPayload = details.requestBody.raw?.[0]?.bytes;
+        if (rawPayload) {
+          const payload = new TextDecoder("utf-8").decode(rawPayload);
+          console.log("Payload:", payload);
+          chrome.storage.local.set({ shopee_payload: payload });
+          // Nếu payload là JSON, parse nó
+          // try {
+          //   const parsedPayload = JSON.parse(payload);
+          //   console.log("Parsed Payload:", parsedPayload);
+          // } catch (error) {
+          //   console.error("Failed to parse payload:", error);
+          // }
+        }
+      }
+    }
+    return {};
+  },
+  {
+    urls: ["https://shopee.vn/api/v4/pdp/*"],
+  },
+  ["requestBody"]
 );
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -278,6 +310,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           });
         });
 
+        const shopeePayload = await new Promise((resolve) => {
+          chrome.storage.local.get("shopee_payload", (data) => {
+            resolve(data.shopee_payload || "");
+          });
+        });
+
         if (!url) {
           sendResponse({ result: "failed", error: "No item url" });
           return;
@@ -299,6 +337,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             body: JSON.stringify({
               url: url,
               headers: totalHeaders,
+              payload: shopeePayload,
             }),
           }
         );

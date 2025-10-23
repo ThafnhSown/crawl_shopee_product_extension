@@ -13,11 +13,8 @@
   },
   "permissions": [
     "webRequest",
-    "webRequestAuthProvider",
     "storage",
-    "cookies",
-    "tabs",
-    "activeTab"
+    "cookies"
   ],
   "content_scripts": [
     {

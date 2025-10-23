@@ -154,11 +154,16 @@ const Product = () => {
       <div className="max-h-60 w-full overflow-auto">
         <div className="space-y-2 w-full">
           {savedProducts.map((product) => (
-            <div
-              key={product.itemId}
-              className="flex flex-row items-center gap-2 bg-gray-800 p-3 rounded-md hover:bg-gray-700 transition-colors cursor-pointer"
-            >
-              <div className="flex-1 truncate text-sm text-white">
+            <div className="flex items-center gap-4 bg-gray-800 p-3 rounded-md hover:bg-gray-700 transition-colors">
+              <div
+                className="flex-1 truncate text-sm text-white cursor-pointer"
+                onClick={() => {
+                  window.open(
+                    `${ENV.BASE_URL}/product/edit/${product.productId}`,
+                    "_blank"
+                  );
+                }}
+              >
                 <span className="font-medium">{product.name}</span>
                 <br />
                 <span className="text-xs text-gray-400">
@@ -166,7 +171,7 @@ const Product = () => {
                 </span>
               </div>
               <button
-                className="text-white bg-transparent rounded-full cursor-pointer items-center"
+                className="text-white bg-transparent rounded-full cursor-pointer items-center z-10 hover:bg-red-500 p-2"
                 onClick={() => handleDeleteProduct(product.itemId)}
               >
                 <svg
